@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The top-level config is used for local development (`wrangler dev`).
+  // Deploy with `--env production` or `--env staging`.
+  "name": "bdd-wizard-dev",
+  "main": "./server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // `nodejs_compat` exposes vars and secrets on `process.env`, which the app
+  // reads (e.g. SESSION_SECRET).
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true,
+  "env": {
+    "production": {
+      "name": "bdd-wizard",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "www.bddwizard.com", "custom_domain": true },
+        { "pattern": "bddwizard.com", "custom_domain": true }
+      ],
+      "vars": {
+        "CANONICAL_HOST": "www.bddwizard.com"
+      }
+    },
+    "staging": {
+      "name": "bdd-wizard-staging",
+      "workers_dev": true
+    }
+  }
+}

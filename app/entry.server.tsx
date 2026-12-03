@@ -1,18 +1,11 @@
-import {
-  createReadableStreamFromReadable,
-  type HandleDocumentRequestFunction,
-} from "@remix-run/node";
+import { type HandleDocumentRequestFunction } from "@remix-run/cloudflare";
 import { RemixServer } from "@remix-run/react";
 import isbot from "isbot";
-import { renderToPipeableStream } from "react-dom/server";
-import { PassThrough } from "stream";
+import { renderToReadableStream } from "react-dom/server";
 import { NonceProvider } from "./utils/nonce-provider.ts";
 import { getEnv, init } from "./utils/env.server.ts";
 
 const ABORT_DELAY = 5000;
-
-init();
-global.ENV = getEnv();
 
 type DocRequestArgs = Parameters<HandleDocumentRequestFunction>;
 
@@ -24,51 +17,41 @@ export default async function handleRequest(...args: DocRequestArgs) {
     remixContext,
     loadContext,
   ] = args;
-  responseHeaders.set("fly-region", process.env.FLY_REGION ?? "unknown");
-  responseHeaders.set("fly-app", process.env.FLY_APP_NAME ?? "unknown");
 
-  const callbackName = isbot(request.headers.get("user-agent"))
-    ? "onAllReady"
-    : "onShellReady";
+  // On Cloudflare Workers, vars and secrets are only available on
+  // `process.env` once a request is being handled, not at module evaluation.
+  init();
+  globalThis.ENV = getEnv();
 
-  const nonce = String(loadContext.cspNonce) ?? undefined;
-  return new Promise((resolve, reject) => {
-    let didError = false;
+  const nonce = loadContext.cspNonce ? String(loadContext.cspNonce) : "";
 
-    const { pipe, abort } = renderToPipeableStream(
-      <NonceProvider value={nonce}>
-        <RemixServer context={remixContext} url={request.url} />
-      </NonceProvider>,
-      {
-        [callbackName]: () => {
-          const body = new PassThrough();
-          responseHeaders.set("Content-Type", "text/html");
-          resolve(
-            new Response(createReadableStreamFromReadable(body), {
-              headers: responseHeaders,
-              status: didError ? 500 : responseStatusCode,
-            })
-          );
-          pipe(body);
-        },
-        onShellError: (err: unknown) => {
-          reject(err);
-        },
-        onError: (error: unknown) => {
-          didError = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), ABORT_DELAY);
 
-          console.error(error);
-        },
-      }
-    );
+  let didError = false;
+  const body = await renderToReadableStream(
+    <NonceProvider value={nonce}>
+      <RemixServer context={remixContext} url={request.url} />
+    </NonceProvider>,
+    {
+      nonce,
+      signal: controller.signal,
+      onError(error: unknown) {
+        didError = true;
+        console.error(error);
+      },
+    },
+  );
 
-    setTimeout(abort, ABORT_DELAY);
+  // bots and crawlers get the fully rendered document instead of a stream
+  if (isbot(request.headers.get("user-agent"))) {
+    await body.allReady;
+  }
+  body.allReady.finally(() => clearTimeout(timeout));
+
+  responseHeaders.set("Content-Type", "text/html");
+  return new Response(body, {
+    headers: responseHeaders,
+    status: didError ? 500 : responseStatusCode,
   });
-}
-
-export async function handleDataRequest(response: Response) {
-  response.headers.set("fly-region", process.env.FLY_REGION ?? "unknown");
-  response.headers.set("fly-app", process.env.FLY_APP_NAME ?? "unknown");
-
-  return response;
 }
