@@ -2,7 +2,7 @@ import {
   json,
   type LinksFunction,
   type DataFunctionArgs,
-} from "@remix-run/node";
+} from "@remix-run/cloudflare";
 import {
   Links,
   LiveReload,

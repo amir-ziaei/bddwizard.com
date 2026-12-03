@@ -31,7 +31,7 @@ jobs:
         with:
           cache: pnpm
           cache-dependency-path: ./package.json
-          node-version: 18
+          node-version: 22
 
       - name: 📥 Download deps
         run: pnpm install --frozen-lockfile
@@ -54,7 +54,7 @@ jobs:
         with:
           cache: pnpm
           cache-dependency-path: ./package.json
-          node-version: 18
+          node-version: 22
 
       - name: 📥 Download deps
         run: pnpm install --frozen-lockfile
@@ -77,7 +77,7 @@ jobs:
         with:
           cache: pnpm
           cache-dependency-path: ./package.json
-          node-version: 18
+          node-version: 22
 
       - name: 📥 Download deps
         run: pnpm install --frozen-lockfile
@@ -107,7 +107,7 @@ jobs:
         with:
           cache: pnpm
           cache-dependency-path: ./package.json
-          node-version: 18
+          node-version: 22
 
       - name: 📥 Download deps
         run: pnpm install --frozen-lockfile
@@ -137,19 +137,36 @@ jobs:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v3
 
+      - name: 📥 Download pnpm
+        uses: pnpm/action-setup@v2
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v3
+        with:
+          cache: pnpm
+          cache-dependency-path: ./package.json
+          node-version: 22
+
+      - name: 📥 Download deps
+        run: pnpm install --frozen-lockfile
+
+      - name: 🏗 Build
+        run: pnpm build
+
       - name: 🚀 Deploy Staging
         if: ${{ github.ref == 'refs/heads/dev' }}
-        uses: superfly/flyctl-actions@1.4
+        uses: cloudflare/wrangler-action@v3
         with:
-          args: "deploy --remote-only --build-arg COMMIT_SHA=${{ github.sha }}
-            --config fly.staging.toml"
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: pnpm
+          command: deploy --env staging
 
       - name: 🚀 Deploy Production
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: superfly/flyctl-actions@1.4
+        uses: cloudflare/wrangler-action@v3
         with:
-          args: "deploy --remote-only --build-arg COMMIT_SHA=${{ github.sha }}"
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: pnpm
+          command: deploy --env production

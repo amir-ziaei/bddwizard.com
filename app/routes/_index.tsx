@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { MetaFunction } from "@remix-run/node";
+import type { MetaFunction } from "@remix-run/cloudflare";
 import { CheckIcon, ClipboardIcon } from "~/components/icons.tsx";
 import { FitToContentTextArea } from "~/components/form-elements.tsx";
 import { ThemeSelect } from "./resources.theme.tsx";

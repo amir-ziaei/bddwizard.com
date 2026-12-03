@@ -47,6 +47,8 @@ test("preserves the user's preference", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /theme/i }).click();
   await page.getByRole("link", { name: /light/i }).click();
+  // wait for the preference to be saved before reloading
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
   await page.reload();
 
