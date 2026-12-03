@@ -1,5 +1,5 @@
 import * as React from "react";
-import { json, type DataFunctionArgs, redirect } from "@remix-run/node";
+import { json, type DataFunctionArgs, redirect } from "@remix-run/cloudflare";
 import { useFetcher } from "@remix-run/react";
 import invariant from "tiny-invariant";
 import { useHints } from "~/utils/client-hints.tsx";

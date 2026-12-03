@@ -1,6 +1,8 @@
 import invariant from "tiny-invariant";
 
-const requiredServerEnvs = ["NODE_ENV", "SESSION_SECRET"] as const;
+// NODE_ENV is inlined at build time by the Remix compiler; the rest are
+// provided at runtime as Cloudflare Workers vars/secrets.
+const requiredServerEnvs = ["SESSION_SECRET"] as const;
 
 declare global {
   namespace NodeJS {
@@ -10,6 +12,7 @@ declare global {
 }
 
 export function init() {
+  invariant(process.env.NODE_ENV, "NODE_ENV is required");
   for (const env of requiredServerEnvs) {
     invariant(process.env[env], `${env} is required`);
   }
