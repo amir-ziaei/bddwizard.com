@@ -46,7 +46,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
     "@faker-js/faker": "^8.2.0",
-    "@playwright/test": "^1.39.0",
+    "@playwright/test": "^1.65.2",
     "@remix-run/dev": "^2.1.0",
     "@remix-run/eslint-config": "^2.1.0",
     "@testing-library/jest-dom": "^6.1.4",
